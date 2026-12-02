@@ -7,50 +7,80 @@ namespace rm_vt
 {
 void VideoTransmission::read()
 {
-  if (base_.serial_.available())
-  {
-    rx_len_ = static_cast<int>(base_.serial_.available());
-    base_.serial_.read(rx_buffer_, rx_len_);
-  }
+  int avail = static_cast<int>(base_.serial_.available());
+  if (avail > 0)
+    rx_len_ = static_cast<int>(base_.serial_.read(rx_buffer_, avail));
   else
     return;
-  uint8_t temp_buffer[512] = { 0 };
-  int frame_len;
+  int frame_len = -1;
   if (ros::Time::now() - last_get_data_time_ > ros::Duration(0.1))
     base_.video_transmission_is_online_ = false;
-  if (rx_len_ < k_unpack_buffer_length_)
+
+  if (rx_len_ > k_unpack_buffer_capacity_)
   {
-    for (int k_i = 0; k_i < k_unpack_buffer_length_ - rx_len_; ++k_i)
-      temp_buffer[k_i] = unpack_buffer_[k_i + rx_len_];
-    for (int k_i = 0; k_i < rx_len_; ++k_i)
-      temp_buffer[k_i + k_unpack_buffer_length_ - rx_len_] = rx_buffer_[k_i];
-    for (int k_i = 0; k_i < k_unpack_buffer_length_; ++k_i)
-      unpack_buffer_[k_i] = temp_buffer[k_i];
+    memmove(rx_buffer_.data(), rx_buffer_.data() + (rx_len_ - k_unpack_buffer_capacity_), k_unpack_buffer_capacity_);
+    rx_len_ = k_unpack_buffer_capacity_;
+    unpack_buffer_len_ = 0;
   }
-  for (int k_i = 0; k_i < k_unpack_buffer_length_ - k_frame_length_; ++k_i)
+  else if (unpack_buffer_len_ + rx_len_ > k_unpack_buffer_capacity_)
   {
+    ROS_WARN("VT RX buffer overflow.");
+    unpack_buffer_len_ = 0;
+  }
+  memcpy(unpack_buffer_ + unpack_buffer_len_, rx_buffer_.data(), rx_len_);
+  unpack_buffer_len_ += rx_len_;
+
+  int k_i = 0;
+  while (k_i < unpack_buffer_len_)
+  {
+    int remain_buffer_len = unpack_buffer_len_ - k_i;
     if (unpack_buffer_[k_i] == 0xA5)
     {
-      frame_len = unpack(&unpack_buffer_[k_i]);
-      if (frame_len != -1)
+      frame_len = unpack(&unpack_buffer_[k_i], remain_buffer_len);
+      if (frame_len > 0)
+      {
         k_i += frame_len;
+        continue;
+      }
+      else if (frame_len == -2)
+        break;
     }
-    if (unpack_buffer_[k_i] == 0xA9 && unpack_buffer_[k_i + 1] == 0x53)
+    if (unpack_buffer_[k_i] == 0xA9)
     {
-      frame_len = control_data_unpack(&unpack_buffer_[k_i]);
-      if (frame_len != -1)
+      if (remain_buffer_len < 2)
+        break;
+      if (unpack_buffer_[k_i + 1] != 0x53)
+      {
+        k_i++;
+        continue;
+      }
+      frame_len = control_data_unpack(&unpack_buffer_[k_i], remain_buffer_len);
+      if (frame_len > 0)
+      {
         k_i += frame_len;
+        continue;
+      }
+      else if (frame_len == -2)
+        break;
     }
+    k_i++;
+  }
+
+  if (k_i > 0)
+  {
+    memmove(unpack_buffer_, unpack_buffer_ + k_i, unpack_buffer_len_ - k_i);
+    unpack_buffer_len_ -= k_i;
   }
   clearRxBuffer();
 }
 
-int VideoTransmission::unpack(uint8_t* rx_data)
+int VideoTransmission::unpack(uint8_t* rx_data, int remain_len)
 {
   uint16_t cmd_id;
   int frame_len;
   rm_vt::FrameHeader frame_header;
-
+  if (k_header_length_ > remain_len)
+    return -2;
   memcpy(&frame_header, rx_data, k_header_length_);
   if (static_cast<bool>(base_.verifyCRC8CheckSum(rx_data, k_header_length_)))
   {
@@ -60,6 +90,8 @@ int VideoTransmission::unpack(uint8_t* rx_data)
       return 0;
     }
     frame_len = frame_header.data_length + k_header_length_ + k_cmd_id_length_ + k_tail_length_;
+    if (frame_len > remain_len)
+      return -2;
     if (base_.verifyCRC16CheckSum(rx_data, frame_len) == 1)
     {
       cmd_id = (rx_data[6] << 8 | rx_data[5]);
@@ -190,9 +222,11 @@ int VideoTransmission::unpack(uint8_t* rx_data)
   return -1;
 }
 
-int VideoTransmission::control_data_unpack(uint8_t* rx_data)
+int VideoTransmission::control_data_unpack(uint8_t* rx_data, int remain_len)
 {
   int frame_len = 21;
+  if (frame_len > remain_len)
+    return -2;
   if (base_.verifyCRC16CheckSum(rx_data, frame_len) == 1)
   {
     rm_vt::ControlData control_ref;
