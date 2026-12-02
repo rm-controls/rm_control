@@ -26,3 +26,4 @@ string traj_frame_id
 float64 pose_pitch
 float64 pose_yaw
 float64 pose_base_yaw
+float64 pose_roll
