@@ -22,6 +22,8 @@
 #include "rm_msgs/RobotCustomData.h"
 #include "rm_msgs/RobotCustomData2.h"
 #include "rm_msgs/CustomClientCmdData.h"
+#include "rm_msgs/CustomTerminalCmdData.h"
+#include "rm_msgs/RobotToCustomTerminalData.h"
 
 #include "rm_vt/common/protocol.h"
 

@@ -9,12 +9,8 @@ namespace rm_vt
 {
 typedef enum
 {
-  CUSTOM_CONTROLLER_CMD = 0x0302,  // custom_controller
-  KEYBOARD_MOUSE_CMD = 0x0306,
-  ROBOT_TO_CUSTOM_CONTROLLER_CMD = 0x0309,
-  ROBOT_TO_CUSTOM_CLIENT_CMD = 0x0310,
-  CUSTOM_CLIENT_TO_ROBOT_CMD = 0x0311,
-  ROBOT_TO_CUSTOM_CMD = ROBOT_TO_CUSTOM_CONTROLLER_CMD
+  ROBOT_TO_CUSTOM_TERMINAL_CMD = 0x0310,
+  CUSTOM_TERMINAL_TO_ROBOT_CMD = 0x0311,
 } VideoTransmissionCmdId;
 
 typedef struct
@@ -27,82 +23,13 @@ typedef struct
 
 typedef struct
 {
-  uint8_t encoder1_data[2];
-  uint8_t encoder2_data[2];
-  uint8_t encoder3_data[2];
-  uint8_t encoder4_data[2];
-  uint8_t encoder5_data[2];
-  uint8_t encoder6_data[2];
-  uint8_t joystick_l_y_data[2];
-  uint8_t joystick_l_x_data[2];
-  uint8_t joystick_r_y_data[2];
-  uint8_t joystick_r_x_data[2];
-  uint8_t button1_data : 1;
-  uint8_t button2_data : 1;
-  uint8_t button3_data : 1;
-  uint8_t button4_data : 1;
-  uint8_t unused_button_data : 4;
-  uint8_t unused_data_1;
-  uint8_t unused_data_2;
-  uint8_t unused_data_3;
-  uint8_t unused_data_4;
-  uint8_t unused_data_5;
-  uint8_t unused_data_6;
-  uint8_t unused_data_7;
-  uint8_t unused_data_8;
-  uint8_t unused_data_9;
-} __packed CustomControllerData;
-
-typedef struct
-{
-  uint8_t data[30];
-} __packed RobotToCustomData;
-
-typedef struct
-{
   uint8_t data[300];
-} __packed RobotToCustomData2;
+} __packed RobotToCustomTerminalData;
 
 typedef struct
 {
-  uint8_t data[30];
-} __packed CustomClientCmdData;
-
-typedef struct
-{
-  uint16_t key_value;
-  uint16_t x_position : 12;
-  uint16_t mouse_left : 4;
-  uint16_t y_position : 12;
-  uint16_t mouse_right : 4;
-  uint16_t reserved;
-} __packed CustomClientData;
-
-typedef struct
-{
-  int16_t mouse_x;
-  int16_t mouse_y;
-  int16_t mouse_z;
-  int8_t left_button_down;
-  int8_t right_button_down;
-  uint16_t key_w : 1;
-  uint16_t key_s : 1;
-  uint16_t key_a : 1;
-  uint16_t key_d : 1;
-  uint16_t key_shift : 1;
-  uint16_t key_ctrl : 1;
-  uint16_t key_q : 1;
-  uint16_t key_e : 1;
-  uint16_t key_r : 1;
-  uint16_t key_f : 1;
-  uint16_t key_g : 1;
-  uint16_t key_z : 1;
-  uint16_t key_x : 1;
-  uint16_t key_c : 1;
-  uint16_t key_v : 1;
-  uint16_t key_b : 1;
-  uint16_t reserved;
-} __packed LegacyKeyboardMouseData;
+  uint8_t data[60];
+} __packed CustomTerminalCmdData;
 
 typedef struct
 {

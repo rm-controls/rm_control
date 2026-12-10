@@ -131,6 +131,13 @@ add_message_files(
         PowerManagementUnknownExceptionData.msg
 )
 
+add_message_files(
+        DIRECTORY msg/vt
+        FILES
+        CustomTerminalCmdData.msg
+        RobotToCustomTerminalData.msg
+)
+
 add_action_files(
         FILES
         Engineer.action

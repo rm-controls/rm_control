@@ -21,15 +21,15 @@ void VideoTransmissionSender::pack(uint8_t* tx_buffer, uint8_t* data, int cmd_id
 
 void VideoTransmissionSender::sendDeployVideoStream(const uint8_t* data)
 {
-  uint8_t tx_data[sizeof(rm_vt::RobotToCustomData2)] = { 0 };
-  auto video_data = (rm_vt::RobotToCustomData2*)tx_data;
+  uint8_t tx_data[sizeof(rm_vt::RobotToCustomTerminalData)] = { 0 };
+  auto video_data = (rm_vt::RobotToCustomTerminalData *)tx_data;
 
   for (int i = 0; i < 308; i++)
     tx_buffer_[i] = 0;
   for (int i = 0; i < 300; i++)
     video_data->data[i] = data[i];
-  pack(tx_buffer_, tx_data, rm_vt::ROBOT_TO_CUSTOM_CLIENT_CMD, sizeof(rm_vt::RobotToCustomData2));
-  tx_len_ = k_header_length_ + k_cmd_id_length_ + static_cast<int>(sizeof(rm_vt::RobotToCustomData2) + k_tail_length_);
+  pack(tx_buffer_, tx_data, rm_vt::ROBOT_TO_CUSTOM_TERMINAL_CMD, sizeof(rm_vt::RobotToCustomTerminalData));
+  tx_len_ = k_header_length_ + k_cmd_id_length_ + static_cast<int>(sizeof(rm_vt::RobotToCustomTerminalData) + k_tail_length_);
   try
   {
     base_.serial_.write(tx_buffer_, tx_len_);

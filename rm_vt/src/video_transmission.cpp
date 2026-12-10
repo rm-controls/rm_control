@@ -97,117 +97,26 @@ int VideoTransmission::unpack(uint8_t* rx_data, int remain_len)
       cmd_id = (rx_data[6] << 8 | rx_data[5]);
       switch (cmd_id)
       {
-        case rm_vt::CUSTOM_CONTROLLER_CMD:
+        case rm_vt::ROBOT_TO_CUSTOM_TERMINAL_CMD:
         {
-          rm_vt::CustomControllerData custom_controller_ref;
-          rm_msgs::CustomControllerData custom_controller_data;
-          memcpy(&custom_controller_ref, rx_data + 7, sizeof(rm_vt::CustomControllerData));
-          custom_controller_data.encoder_data[0] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder1_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder1_data[1]) /
-                                                   18000.0;
-          custom_controller_data.encoder_data[1] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder2_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder2_data[1]) /
-                                                   18000.0;
-          custom_controller_data.encoder_data[5] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder3_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder3_data[1]) /
-                                                   18000.0;
-          custom_controller_data.encoder_data[3] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder4_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder4_data[1]) /
-                                                   18000.0;
-          custom_controller_data.encoder_data[4] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder5_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder5_data[1]) /
-                                                   18000.0;
-          custom_controller_data.encoder_data[2] = 3.14 *
-                                                   ((uint16_t)(custom_controller_ref.encoder6_data[0] << 8) |
-                                                    (uint16_t)custom_controller_ref.encoder6_data[1]) /
-                                                   18000.0;
-          custom_controller_data.joystick_l_y_data = ((uint16_t)(custom_controller_ref.joystick_l_x_data[0] << 8) |
-                                                      (uint16_t)custom_controller_ref.joystick_l_x_data[1]);
-          custom_controller_data.joystick_l_x_data = ((uint16_t)(custom_controller_ref.joystick_l_y_data[0] << 8) |
-                                                      (uint16_t)custom_controller_ref.joystick_l_y_data[1]);
-          custom_controller_data.joystick_r_y_data = ((uint16_t)(custom_controller_ref.joystick_r_x_data[0] << 8) |
-                                                      (uint16_t)custom_controller_ref.joystick_r_x_data[1]);
-          custom_controller_data.joystick_r_x_data = ((uint16_t)(custom_controller_ref.joystick_r_y_data[0] << 8) |
-                                                      (uint16_t)custom_controller_ref.joystick_r_y_data[1]);
-          custom_controller_data.button_data[0] = custom_controller_ref.button1_data;
-          custom_controller_data.button_data[1] = custom_controller_ref.button2_data;
-          custom_controller_data.button_data[2] = custom_controller_ref.button3_data;
-          custom_controller_data.button_data[3] = custom_controller_ref.button4_data;
-          custom_controller_cmd_pub_.publish(custom_controller_data);
-          break;
-        }
-        case rm_vt::KEYBOARD_MOUSE_CMD:
-        {
-          rm_vt::CustomClientData custom_client_ref;
-          rm_msgs::VTKeyboardMouseData keyboard_mouse_data;
-          memcpy(&custom_client_ref, rx_data + 7, sizeof(rm_vt::CustomClientData));
-
-          const uint8_t key_1 = static_cast<uint8_t>(custom_client_ref.key_value & 0x00FFu);
-          const uint8_t key_2 = static_cast<uint8_t>((custom_client_ref.key_value >> 8) & 0x00FFu);
-          auto key_pressed = [&](uint8_t key_code) { return key_1 == key_code || key_2 == key_code; };
-          constexpr uint8_t kVkShift = 0x10;
-          constexpr uint8_t kVkControl = 0x11;
-
-          keyboard_mouse_data.mouse_x = static_cast<int16_t>(custom_client_ref.x_position);
-          keyboard_mouse_data.mouse_y = static_cast<int16_t>(custom_client_ref.y_position);
-          keyboard_mouse_data.mouse_z = 0;
-          keyboard_mouse_data.left_button_down = custom_client_ref.mouse_left == 1;
-          keyboard_mouse_data.right_button_down = custom_client_ref.mouse_right == 1;
-          keyboard_mouse_data.key_w = key_pressed('W');
-          keyboard_mouse_data.key_s = key_pressed('S');
-          keyboard_mouse_data.key_a = key_pressed('A');
-          keyboard_mouse_data.key_d = key_pressed('D');
-          keyboard_mouse_data.key_shift = key_pressed(kVkShift);
-          keyboard_mouse_data.key_ctrl = key_pressed(kVkControl);
-          keyboard_mouse_data.key_q = key_pressed('Q');
-          keyboard_mouse_data.key_e = key_pressed('E');
-          keyboard_mouse_data.key_r = key_pressed('R');
-          keyboard_mouse_data.key_f = key_pressed('F');
-          keyboard_mouse_data.key_g = key_pressed('G');
-          keyboard_mouse_data.key_z = key_pressed('Z');
-          keyboard_mouse_data.key_x = key_pressed('X');
-          keyboard_mouse_data.key_c = key_pressed('C');
-          keyboard_mouse_data.key_v = key_pressed('V');
-          keyboard_mouse_data.key_b = key_pressed('B');
-          vt_keyboard_mouse_pub_.publish(keyboard_mouse_data);
-          break;
-        }
-        case rm_vt::ROBOT_TO_CUSTOM_CONTROLLER_CMD:
-        {
-          rm_vt::RobotToCustomData robot_custom_ref;
-          rm_msgs::RobotCustomData robot_custom_data;
-          memcpy(&robot_custom_ref, rx_data + 7, sizeof(rm_vt::RobotToCustomData));
-          for (int i = 0; i < 30; ++i)
-            robot_custom_data.data[i] = robot_custom_ref.data[i];
-          robot_custom_data.stamp = last_get_data_time_;
-          robot_custom_data_pub_.publish(robot_custom_data);
-          break;
-        }
-        case rm_vt::ROBOT_TO_CUSTOM_CLIENT_CMD:
-        {
-          rm_vt::RobotToCustomData2 robot_custom_ref;
-          rm_msgs::RobotCustomData2 robot_custom_data;
-          memcpy(&robot_custom_ref, rx_data + 7, sizeof(rm_vt::RobotToCustomData2));
+          rm_vt::RobotToCustomTerminalData robot_to_custom_terminal_ref;
+          rm_msgs::RobotToCustomTerminalData robot_to_custom_terminal_data;
+          memcpy(&robot_to_custom_terminal_ref, rx_data + 7, sizeof(rm_vt::RobotToCustomTerminalData));
           for (int i = 0; i < 300; ++i)
-            robot_custom_data.data[i] = robot_custom_ref.data[i];
-          robot_custom_data.stamp = last_get_data_time_;
-          robot_custom_data_2_pub_.publish(robot_custom_data);
+            robot_to_custom_terminal_data.data[i] = robot_to_custom_terminal_ref.data[i];
+          robot_to_custom_terminal_data.stamp = last_get_data_time_;
+          robot_to_custom_terminal_data_pub_.publish(robot_to_custom_terminal_data);
           break;
         }
-        case rm_vt::CUSTOM_CLIENT_TO_ROBOT_CMD:
+        case rm_vt::CUSTOM_TERMINAL_TO_ROBOT_CMD:
         {
-          rm_vt::CustomClientCmdData custom_client_cmd_ref;
-          rm_msgs::CustomClientCmdData custom_client_cmd_data;
-          memcpy(&custom_client_cmd_ref, rx_data + 7, sizeof(rm_vt::CustomClientCmdData));
-          for (int i = 0; i < 30; ++i)
-            custom_client_cmd_data.data[i] = custom_client_cmd_ref.data[i];
-          custom_client_cmd_data.stamp = last_get_data_time_;
-          custom_client_cmd_pub_.publish(custom_client_cmd_data);
+          rm_vt::CustomTerminalCmdData custom_client_cmd_ref;
+          rm_msgs::CustomTerminalCmdData custom_terminal_cmd_data;
+          memcpy(&custom_client_cmd_ref, rx_data + 7, sizeof(rm_vt::CustomTerminalCmdData));
+          for (int i = 0; i < 60; ++i)
+            custom_terminal_cmd_data.data[i] = custom_client_cmd_ref.data[i];
+          custom_terminal_cmd_data.stamp = last_get_data_time_;
+          custom_terminal_cmd_pub_.publish(custom_terminal_cmd_data);
           break;
         }
         default:
