@@ -44,6 +44,6 @@ private:
   const int k_frame_length_ = 309, k_header_length_ = 5, k_cmd_id_length_ = 2, k_tail_length_ = 2;
   uint8_t unpack_buffer_[512]{};
   const int k_unpack_buffer_capacity_ = 512;
-  int unpack_buffer_len_ = 0;
+  int unpack_buffer_length_ = 0;
 };
 }  // namespace rm_vt

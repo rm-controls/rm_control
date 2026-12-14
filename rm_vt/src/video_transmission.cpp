@@ -7,9 +7,9 @@ namespace rm_vt
 {
 void VideoTransmission::read()
 {
-  int avail = static_cast<int>(base_.serial_.available());
-  if (avail > 0)
-    rx_len_ = static_cast<int>(base_.serial_.read(rx_buffer_, avail));
+  int available_length = static_cast<int>(base_.serial_.available());
+  if (available_length > 0)
+    rx_len_ = static_cast<int>(base_.serial_.read(rx_buffer_, available_length));
   else
     return;
   int frame_len = -1;
@@ -20,23 +20,23 @@ void VideoTransmission::read()
   {
     memmove(rx_buffer_.data(), rx_buffer_.data() + (rx_len_ - k_unpack_buffer_capacity_), k_unpack_buffer_capacity_);
     rx_len_ = k_unpack_buffer_capacity_;
-    unpack_buffer_len_ = 0;
+    unpack_buffer_length_ = 0;
   }
-  else if (unpack_buffer_len_ + rx_len_ > k_unpack_buffer_capacity_)
+  else if (unpack_buffer_length_ + rx_len_ > k_unpack_buffer_capacity_)
   {
     ROS_WARN("VT RX buffer overflow.");
-    unpack_buffer_len_ = 0;
+    unpack_buffer_length_ = 0;
   }
-  memcpy(unpack_buffer_ + unpack_buffer_len_, rx_buffer_.data(), rx_len_);
-  unpack_buffer_len_ += rx_len_;
+  memcpy(unpack_buffer_ + unpack_buffer_length_, rx_buffer_.data(), rx_len_);
+  unpack_buffer_length_ += rx_len_;
 
   int k_i = 0;
-  while (k_i < unpack_buffer_len_)
+  while (k_i < unpack_buffer_length_)
   {
-    int remain_buffer_len = unpack_buffer_len_ - k_i;
+    int remain_buffer_length = unpack_buffer_length_ - k_i;
     if (unpack_buffer_[k_i] == 0xA5)
     {
-      frame_len = unpack(&unpack_buffer_[k_i], remain_buffer_len);
+      frame_len = unpack(&unpack_buffer_[k_i], remain_buffer_length);
       if (frame_len > 0)
       {
         k_i += frame_len;
@@ -47,14 +47,14 @@ void VideoTransmission::read()
     }
     if (unpack_buffer_[k_i] == 0xA9)
     {
-      if (remain_buffer_len < 2)
+      if (remain_buffer_length < 2)
         break;
       if (unpack_buffer_[k_i + 1] != 0x53)
       {
         k_i++;
         continue;
       }
-      frame_len = control_data_unpack(&unpack_buffer_[k_i], remain_buffer_len);
+      frame_len = control_data_unpack(&unpack_buffer_[k_i], remain_buffer_length);
       if (frame_len > 0)
       {
         k_i += frame_len;
@@ -68,8 +68,8 @@ void VideoTransmission::read()
 
   if (k_i > 0)
   {
-    memmove(unpack_buffer_, unpack_buffer_ + k_i, unpack_buffer_len_ - k_i);
-    unpack_buffer_len_ -= k_i;
+    memmove(unpack_buffer_, unpack_buffer_ + k_i, unpack_buffer_length_ - k_i);
+    unpack_buffer_length_ -= k_i;
   }
   clearRxBuffer();
 }
