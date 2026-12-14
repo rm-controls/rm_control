@@ -16,12 +16,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.h>
 #include "std_msgs/UInt32.h"
 #include "rm_msgs/VisualizeStateData.h"
-#include "rm_msgs/CustomControllerData.h"
-#include "rm_msgs/VTKeyboardMouseData.h"
 #include "rm_msgs/VTReceiverControlData.h"
-#include "rm_msgs/RobotCustomData.h"
-#include "rm_msgs/RobotCustomData2.h"
-#include "rm_msgs/CustomClientCmdData.h"
 #include "rm_msgs/CustomTerminalCmdData.h"
 #include "rm_msgs/RobotToCustomTerminalData.h"
 
