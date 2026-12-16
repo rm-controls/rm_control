@@ -20,7 +20,8 @@ public:
   {
     ROS_INFO("Video transmission load.");
     vt_receiver_control_pub_ = nh.advertise<rm_msgs::VTReceiverControlData>("receiver_control_data", 1);
-    robot_to_custom_terminal_data_pub_ = nh.advertise<rm_msgs::RobotToCustomTerminalData>("robo_to_custom_terminal_data", 1);
+    robot_to_custom_terminal_data_pub_ =
+        nh.advertise<rm_msgs::RobotToCustomTerminalData>("robo_to_custom_terminal_data", 1);
     custom_terminal_cmd_pub_ = nh.advertise<rm_msgs::CustomTerminalCmdData>("custom_terminal_cmd_data", 1);
   }
   void read();
