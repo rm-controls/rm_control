@@ -46,8 +46,6 @@ add_message_files(
         TagMsg.msg
         TagMsgArray.msg
         SentryDeviate.msg
-        CustomControllerData.msg
-        VTKeyboardMouseData.msg
         VTReceiverControlData.msg
         VideoPacket.msg
 )
@@ -120,15 +118,19 @@ add_message_files(
         RadarWirelessEnemyRobotBuff.msg
         RadarWirelessEnemyRobotHp.msg
         RadarWirelessEnemyRobotPos.msg
-        CustomClientCmdData.msg
-        RobotCustomData.msg
-        RobotCustomData2.msg
         VisualizeStateData.msg
         PowerManagementSampleAndStatusData.msg
         PowerManagementInitializationExceptionData.msg
         PowerManagementProcessStackOverflowData.msg
         PowerManagementSystemExceptionData.msg
         PowerManagementUnknownExceptionData.msg
+)
+
+add_message_files(
+        DIRECTORY msg/vt
+        FILES
+        CustomTerminalCmdData.msg
+        RobotToCustomTerminalData.msg
 )
 
 add_action_files(
