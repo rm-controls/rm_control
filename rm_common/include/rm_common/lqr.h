@@ -68,14 +68,21 @@ public:
   bool solveRiccatiArimotoPotter(const Eigen::MatrixXd& A, const Eigen::MatrixXd& B, const Eigen::MatrixXd& Q,
                                  const Eigen::MatrixXd& R, Eigen::MatrixXd& P)
   {
+    if (!A.allFinite() || !B.allFinite() || !Q.allFinite() || !R.allFinite())
+      return false;
+
     int dim_x = A.rows();
 
     // set Hamilton matrix
     Eigen::MatrixXd ham = Eigen::MatrixXd::Zero(2 * dim_x, 2 * dim_x);
     ham << A, -B * R.inverse() * B.transpose(), -Q, -A.transpose();
+    if (!ham.allFinite())
+      return false;
 
     // calc eigenvalues and eigenvectors
     Eigen::EigenSolver<Eigen::MatrixXd> eigs(ham);
+    if (eigs.info() != Eigen::Success)
+      return false;
 
     // extract stable eigenvectors into 'eigvec'
     Eigen::MatrixXcd eigvec = Eigen::MatrixXcd::Zero(2 * dim_x, dim_x);
@@ -84,44 +91,56 @@ public:
     {
       if (eigs.eigenvalues()[i].real() < 0.)
       {
+        if (j >= dim_x)
+          return false;
         eigvec.col(j) = eigs.eigenvectors().block(0, i, 2 * dim_x, 1);
         ++j;
       }
     }
+    if (j != dim_x)
+      return false;
 
     // calc P with stable eigen vector matrix
     Eigen::MatrixXcd vs_1, vs_2;
     vs_1 = eigvec.block(0, 0, dim_x, dim_x);
     vs_2 = eigvec.block(dim_x, 0, dim_x, dim_x);
-    P = (vs_2 * vs_1.inverse()).real();
+    Eigen::FullPivLU<Eigen::MatrixXcd> lu(vs_1);
+    if (!lu.isInvertible())
+      return false;
+    P = (vs_2 * lu.inverse()).real();
+    if (!P.allFinite())
+      return false;
 
     return true;
   }
 
   bool computeK()
   {
+    if (!a_.allFinite() || !b_.allFinite() || !q_.allFinite() || !r_.allFinite())
+      return false;
+    if (!isSymmetric(q_) || !isSymmetric(r_))
+      return false;
     Eigen::SelfAdjointEigenSolver<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> > q_solver(q_);
     Eigen::SelfAdjointEigenSolver<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> > r_solver(r_);
     if (q_solver.info() != Eigen::Success || r_solver.info() != Eigen::Success)
       return false;
     // q (r) must be symmetric positive (semi) definite
-    for (int i = 0; i < q_solver.eigenvalues().cols(); ++i)
+    for (Eigen::Index i = 0; i < q_solver.eigenvalues().size(); ++i)
     {
-      if (q_solver.eigenvalues()[i] < 0)
+      if (!(q_solver.eigenvalues()[i] >= 0))
         return false;
     }
-    for (int i = 0; i < r_solver.eigenvalues().cols(); ++i)
+    for (Eigen::Index i = 0; i < r_solver.eigenvalues().size(); ++i)
     {
-      if (r_solver.eigenvalues()[i] <= 0)
+      if (!(r_solver.eigenvalues()[i] > 0))
         return false;
     }
-    if (!isSymmetric(q_) || !isSymmetric(r_))
-      return false;
 
     DMat<T> p;
-    if (solveRiccatiArimotoPotter(a_, b_, q_, r_, p))
-      k_ = r_.inverse() * (b_.transpose() * p.transpose());
-    return true;
+    if (!solveRiccatiArimotoPotter(a_, b_, q_, r_, p))
+      return false;
+    k_ = r_.inverse() * (b_.transpose() * p.transpose());
+    return k_.allFinite();
   }
 
   Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> getK()
@@ -130,13 +149,15 @@ public:
   }
 
 private:
-  bool isSymmetric(DMat<T> m)
+  bool isSymmetric(const DMat<T>& m)
   {
-    for (int i = 0; i < m.rows() - 1; ++i)
+    if (m.rows() != m.cols())
+      return false;
+    for (Eigen::Index i = 0; i < m.rows() - 1; ++i)
     {
-      for (int j = i + 1; j < m.cols(); ++j)
+      for (Eigen::Index j = i + 1; j < m.cols(); ++j)
       {
-        if (m(i, j - i) != m(j - i, i))
+        if (m(i, j) != m(j, i))
           return false;
       }
     }
